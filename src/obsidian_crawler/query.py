@@ -91,7 +91,7 @@ class ObsidianQuery:
 
     def sort(
         self, key: Callable[[ObsidianNote], Any] | None = None, reverse: bool = False
-    ) -> list[ObsidianQuery]:
+    ) -> ObsidianQuery:
         return self._clone(lambda notes: sorted(notes, key=key, reverse=reverse))
 
     # --------------------------------------------------
