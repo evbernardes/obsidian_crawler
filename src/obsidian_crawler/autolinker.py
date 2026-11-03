@@ -17,6 +17,49 @@ def _create_token(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _is_table_separator(line: str) -> bool:
+    """Return whether a line is a Markdown table separator row."""
+    line = line.strip()
+
+    if not line or "|" not in line:
+        return False
+
+    cells = line.strip("|").split("|")
+
+    return bool(cells) and all(re.fullmatch(r"\s*:?-{3,}:?\s*", cell) for cell in cells)
+
+
+def _get_table_lines(text: str) -> set[int]:
+    """Return line indices belonging to Markdown tables."""
+    lines = text.splitlines(keepends=True)
+    table_lines = set()
+
+    for i, line in enumerate(lines):
+        if not _is_table_separator(line):
+            continue
+
+        # A separator row must follow a header row.
+        if i == 0 or "|" not in lines[i - 1]:
+            continue
+
+        table_lines.add(i - 1)
+        table_lines.add(i)
+
+        # Include subsequent table rows until the table ends.
+        j = i + 1
+
+        while j < len(lines):
+            current = lines[j].strip()
+
+            if not current or "|" not in current:
+                break
+
+            table_lines.add(j)
+            j += 1
+
+    return table_lines
+
+
 @dataclass(slots=True)
 class AutoLinkRule:
     link: ObsidianLink
@@ -257,8 +300,6 @@ class ObsidianAutoLinker:
         could match the same text.
         """
 
-        # sort_by_key_length = self._auto_sort_by_key_length
-
         if isinstance(text, ObsidianNote):
             note = text.copy()
             blocks = text.blocks
@@ -270,6 +311,9 @@ class ObsidianAutoLinker:
             return note
 
         protected: dict[str, str] = {}
+
+        # Identify Markdown table rows before modifying the text.
+        table_lines = _get_table_lines(text)
 
         # Important to first protect headers, as they might have links in them
         if skip_headers:
@@ -301,11 +345,23 @@ class ObsidianAutoLinker:
         if self._auto_sort_by_key_length:
             self.sort_by_key_length()
 
+        lines = text.splitlines(keepends=True)
+
         for source, link_rule in self._link_rules.items():
             markdown = link_rule.link.to_markdown()
-            token = _create_token(markdown)
-            protected[token] = markdown
-            text = link_rule.apply_rule(text, source, token)
+            table_markdown = markdown.replace("|", r"\|")
+
+            normal_token = _create_token(markdown)
+            table_token = _create_token(table_markdown)
+
+            protected[normal_token] = markdown
+            protected[table_token] = table_markdown
+
+            for i, line in enumerate(lines):
+                token = table_token if i in table_lines else normal_token
+                lines[i] = link_rule.apply_rule(line, source, token)
+
+        text = "".join(lines)
 
         for token, markdown in protected.items():
             text = text.replace(token, markdown)
