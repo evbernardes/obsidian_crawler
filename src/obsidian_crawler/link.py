@@ -14,7 +14,7 @@ class ObsidianLink:
     heading: str | None = None
     block: str | None = None
 
-    def to_markdown(self) -> str:
+    def to_markdown(self, table: bool = False) -> str:
         target = self.target
 
         if self.heading is not None:
@@ -25,6 +25,11 @@ class ObsidianLink:
 
         if self.alias is not None:
             target += f"|{self.alias}"
+
+        if table:
+            target = target.replace("|", r"\|", 1)
+            if self.alias is not None:
+                target = target.replace("|", r"\|")
 
         return f"[[{target}]]"
 
