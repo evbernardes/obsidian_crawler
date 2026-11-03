@@ -28,8 +28,8 @@ class ObsidianLink:
 
         if table:
             target = target.replace("|", r"\|", 1)
-            if self.alias is not None:
-                target = target.replace("|", r"\|")
+            # if self.alias is not None:
+            #     target = target.replace("|", r"\|")
 
         return f"[[{target}]]"
 
