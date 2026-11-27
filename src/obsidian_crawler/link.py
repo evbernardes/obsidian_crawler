@@ -52,13 +52,23 @@ class ObsidianLink:
         return target
 
     @staticmethod
-    def parse(text: str) -> list[ObsidianLink]:
+    def parse(text: str, table_escapes: bool = False) -> list[ObsidianLink]:
+        """
+        Return the wiki links in the text.
+
+        With table_escapes, a link escaped for a Markdown table
+        ("[[Target\\|Alias]]") gets target "Target" instead of "Target\\".
+        """
         links = []
 
         for match in _LINK_RE.finditer(text):
             raw = match.group(1)
 
             target, alias = (raw.split("|", 1) + [None])[:2]
+
+            # Inside tables the alias pipe is escaped as "\\|".
+            if table_escapes and alias is not None and target.endswith("\\"):
+                target = target[:-1]
 
             heading = None
             block = None

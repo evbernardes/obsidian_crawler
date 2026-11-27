@@ -100,3 +100,15 @@ def test_parse_links():
         ObsidianLink("Other", heading="Section"),
         ObsidianLink("Third", alias="Alias"),
     ]
+
+
+def test_parse_link_escaped_for_table():
+    text = r"| 1 | [[Alice Smith\|alice smith]] | x |"
+
+    assert ObsidianLink.parse(text)[0].target == "Alice Smith\\"
+
+    links = ObsidianLink.parse(text, table_escapes=True)
+
+    assert links[0].target == "Alice Smith"
+    assert links[0].alias == "alice smith"
+    assert links[0].to_markdown(table=True) == r"[[Alice Smith\|alice smith]]"
