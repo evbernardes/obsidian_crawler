@@ -411,3 +411,23 @@ def test_has_tags():
     note = ObsidianNote(".test.md", fm={"tags": 1})
     with pytest.warns():
         assert note.has_tags("tag1", "tag2") == [False, False]
+
+
+def test_files_are_utf8_with_unix_newlines(tmp_path, monkeypatch):
+    encodings = []
+    read_text = Path.read_text
+
+    def spy(self, *args, **kwargs):
+        encodings.append(kwargs.get("encoding"))
+        return read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", spy)
+
+    note = ObsidianNote(tmp_path / "é 🔄.md", {"name": "é"}, "ação\n🔄\n")
+    note.write()
+    assert b"\r" not in note.path.read_bytes()
+
+    note = ObsidianNote.from_file(note.path)
+    assert note.fm == {"name": "é"}
+    assert note.body == "ação\n🔄\n"
+    assert encodings == ["utf-8"]

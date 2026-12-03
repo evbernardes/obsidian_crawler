@@ -57,7 +57,7 @@ class ObsidianNote:
         path = Path(path)
         if not path.exists():
             raise FileNotFoundError(f"Note {path} does not exist.")
-        content = path.read_text()
+        content = path.read_text(encoding="utf-8")
         try:
             fm, body = parse_content(content)
         except ValueError:
@@ -80,7 +80,7 @@ class ObsidianNote:
         #     return False
 
         content = fuse_content(self.fm, self.body)
-        target.write_text(content, encoding="utf-8")
+        target.write_text(content, encoding="utf-8", newline="\n")
 
         self.path = target
         self._update_snapshot()
